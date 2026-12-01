@@ -1,0 +1,19 @@
+{
+  "_doc": "Trilha do Z++: progressão e padrões tocados pelo sequenciador (sequenciador.ts). Padrões de 16 passos: x toca, . pausa. 'min' é a intensidade (0 a 1) a partir da qual a camada entra.",
+  "bpm": 100,
+  "passos": 16,
+  "acordes": [
+    { "baixo": 38, "notas": [53, 57, 60, 64] },
+    { "baixo": 34, "notas": [50, 53, 57, 62] },
+    { "baixo": 31, "notas": [50, 53, 55, 58] },
+    { "baixo": 33, "notas": [52, 55, 57, 62] }
+  ],
+  "camadas": [
+    { "voz": "pad", "min": 0, "padrao": "x..............." },
+    { "voz": "baixo", "min": 0, "padrao": "x.....x...x....." },
+    { "voz": "chimbal", "min": 0.25, "padrao": "..x...x...x...x." },
+    { "voz": "arpejo", "min": 0.4, "padrao": "x.x.x.x.x.x.x.x." },
+    { "voz": "bumbo", "min": 0.6, "padrao": "x...x...x...x..." },
+    { "voz": "chimbal", "min": 0.85, "padrao": "xxxxxxxxxxxxxxxx" }
+  ]
+}

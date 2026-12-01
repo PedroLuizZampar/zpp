@@ -1,0 +1,15 @@
+{
+  "nome": "Ameixa",
+  "fundo": "#221C28",
+  "tile": "#463A50",
+  "tileSombra": "#17121C",
+  "ninja": "#EFE7EA",
+  "faixa": "#D98A73",
+  "ouro": "#E3BD5E",
+  "perigo": "#E0606A",
+  "drone": "#A497AE",
+  "interruptor": "#8FB1D9",
+  "saida": "#9CCB9A",
+  "movel": "#76698A",
+  "texto": "#E1D9E6"
+}

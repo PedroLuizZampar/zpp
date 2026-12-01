@@ -1,0 +1,15 @@
+{
+  "nome": "Musgo",
+  "fundo": "#1B231E",
+  "tile": "#3D4A3F",
+  "tileSombra": "#121813",
+  "ninja": "#EDEBDD",
+  "faixa": "#D08C5B",
+  "ouro": "#E0C25C",
+  "perigo": "#D2595B",
+  "drone": "#9AA39A",
+  "interruptor": "#86B3C7",
+  "saida": "#A6CF8E",
+  "movel": "#68776A",
+  "texto": "#DCE2D8"
+}

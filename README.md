@@ -13,7 +13,9 @@ npm test         # testes (Vitest)
 npm run build    # build estático em dist/
 ```
 
-Controles: ← → (ou A D) para andar, Z / Espaço / ↑ para pular. A fase
+Controles: ← → (ou A D) para andar, Z / Espaço / ↑ para pular. P troca a
+paleta, M liga/desliga a música, N os efeitos sonoros e T o rastro do trajeto
+(a tentativa anterior fica marcada em cinza). A fase
 inicial tem todos os objetos clássicos; `?fase=inimigos` abre a sala dos
 inimigos, e `?fase=laboratorio` e `?fase=mostruario` as fases de teste de
 física e de tiles.
@@ -31,11 +33,18 @@ src/core/     simulação pura: sem DOM, Canvas nem relógio
   physics/      física do ninja, segmentos de colisão e testes de traço
   entities/     objetos clássicos (ouro, saída, portas, minas, launch pad…)
                 e inimigos (enemies.ts); factory.ts monta as entidades da fase
-src/render/   Canvas 2D e paletas (só leem o estado); stickNinja.ts tem as
-              poses do ninja de palito, geradas por código
-src/app/      teclado e integração com o navegador
+src/render/   Canvas 2D (só lê o estado)
+  ninjaAnim.ts  esqueleto de 13 articulações, faixa e ragdoll (Verlet)
+  poses.json    poses-chave do ninja (geradas por tools/poses/gerar.mjs)
+  efeitos.ts    partículas, portas abrindo, thwump piscando, rastro
+  paletas/      paletas em JSON (12 tokens cada, com teste de contraste)
+src/audio/    som sintetizado com Web Audio, sem arquivos
+  motor.ts      efeitos, sons contínuos e a trilha
+  musica.json   progressão e padrões tocados pelo sequenciador
+src/app/      teclado, eventos de apresentação e integração com o navegador
 levels/       fases em JSON
 tools/tracos/ gerador dos traços de referência da física
+tools/poses/  gerador das poses do ninja
 ```
 
 ### Formato de fase
@@ -91,3 +100,8 @@ Regra: nenhuma mudança na física entra sem os testes de traço passando.
   death ball), morte por esmagamento, e o ninja de palito com poses próprias
   (parado, correndo, derrapando, no ar, na parede, comemorando) que se desmonta
   ao morrer. 29 traços, todos bit a bit.
+- **F4:** visual e som. Ninja de 13 articulações com poses-chave em JSON
+  (ciclo de corrida de 12 poses e 6 dancinhas de vitória), inclinação nas
+  rampas, faixa com física de corda, ragdoll que colide com os tiles (a mina
+  separa os membros), partículas, paletas trocáveis, efeitos sonoros e trilha
+  sintetizados que ficam mais intensos quando o tempo acaba.

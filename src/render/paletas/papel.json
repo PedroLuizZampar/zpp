@@ -1,0 +1,15 @@
+{
+  "nome": "Papel",
+  "fundo": "#ECE6D8",
+  "tile": "#B9AF9C",
+  "tileSombra": "#D3CBBA",
+  "ninja": "#23262B",
+  "faixa": "#B4483A",
+  "ouro": "#9A6C00",
+  "perigo": "#B0262F",
+  "drone": "#5E6573",
+  "interruptor": "#2F6C9E",
+  "saida": "#3F7A35",
+  "movel": "#857B6A",
+  "texto": "#2D2F33"
+}

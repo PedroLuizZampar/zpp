@@ -1,0 +1,15 @@
+{
+  "nome": "Grafite",
+  "fundo": "#1E2229",
+  "tile": "#3A414D",
+  "tileSombra": "#161A20",
+  "ninja": "#E8E4DA",
+  "faixa": "#C97B63",
+  "ouro": "#D9B45A",
+  "perigo": "#C2565A",
+  "drone": "#8C93A3",
+  "interruptor": "#7FA6C9",
+  "saida": "#9BBF8A",
+  "movel": "#6B7484",
+  "texto": "#D5D8DE"
+}
