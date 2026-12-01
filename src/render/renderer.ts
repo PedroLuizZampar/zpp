@@ -1,7 +1,8 @@
 import { CELL, GRID_COLS, GRID_ROWS, ROOM_H, ROOM_W } from '../core/constants';
 import { unpackInput } from '../core/input';
 import { entityPx, tileIndex, type Level } from '../core/level';
-import type { SimState } from '../core/sim';
+import { NinjaState } from '../core/physics/ninja';
+import type { Simulation } from '../core/sim';
 import { tileShape } from '../core/tiles';
 import type { Palette } from './palette';
 
@@ -74,14 +75,13 @@ export class Renderer {
     this.tileLayer = layer;
   }
 
-  draw(level: Level, state: SimState): void {
+  draw(sim: Simulation): void {
     const g = this.ctx;
     const p = this.palette;
     if (this.tileLayer) g.drawImage(this.tileLayer, 0, 0);
 
-    g.save();
-    g.translate(BORDER, BORDER);
-    for (const e of level.entidades) {
+    // Coordenadas do mundo já contam a partir do canto da borda.
+    for (const e of sim.level.entidades) {
       const { x, y } = entityPx(e);
       switch (e.t) {
         case 'ouro':
@@ -101,22 +101,39 @@ export class Renderer {
       }
     }
 
-    // Ninja provisório: o boneco de palito com 13 articulações entra na F1.
-    g.fillStyle = p.ninja;
-    circle(g, state.ninja.x, state.ninja.y, 10);
-    g.restore();
-
-    this.drawHud(level, state);
+    this.drawNinja(sim);
+    this.drawHud(sim);
   }
 
-  private drawHud(level: Level, state: SimState): void {
+  /** Provisório: círculo do tamanho da colisão + faixa. O boneco de palito vem depois. */
+  private drawNinja(sim: Simulation): void {
     const g = this.ctx;
-    const { left, right, jump } = unpackInput(state.input);
+    const n = sim.ninja;
+    const p = this.palette;
+    const dead = n.state === NinjaState.Morto || n.state === NinjaState.Morrendo;
+    g.fillStyle = dead ? p.perigo : p.ninja;
+    circle(g, n.x, n.y, 10);
+    if (dead) return;
+    // A faixa aponta para trás do movimento.
+    const facing = n.state === NinjaState.DeslizandoParede ? -n.wallNormal : n.vx < -0.01 ? -1 : 1;
+    g.strokeStyle = p.faixa;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(n.x - facing * 4, n.y - 5);
+    g.lineTo(n.x - facing * 14 - n.vx * 2, n.y - 7 - n.vy * 2);
+    g.stroke();
+  }
+
+  private drawHud(sim: Simulation): void {
+    const g = this.ctx;
+    const level = sim.level;
+    const { left, right, jump } = unpackInput(sim.input);
     g.fillStyle = this.palette.texto;
     g.font = '12px ui-monospace, monospace';
     g.textBaseline = 'middle';
     const keys = `${left ? '◀' : '·'} ${jump ? '▲' : '·'} ${right ? '▶' : '·'}`;
-    g.fillText(`${level.nome}   quadro ${state.frame}   ${keys}`, 8, BORDER / 2);
+    const estado = NinjaState[sim.ninja.state];
+    g.fillText(`${level.nome}   quadro ${sim.frame}   ${keys}   ${estado}`, 8, BORDER / 2);
   }
 }
 
