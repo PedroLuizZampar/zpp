@@ -157,3 +157,67 @@ export function orthoEdges(id: number): { hor: number[]; ver: number[] } {
   }
   return { hor, ver };
 }
+
+/** Cobertura de uma meia-célula (12 × 12): 'F' cheia, 'P' parcial, 'E' vazia. */
+function halfCellCoverage(id: number, hx: number, hy: number): 'F' | 'P' | 'E' {
+  let solid = 0;
+  const n = 6;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      if (isSolid(id, hx * 12 + 1 + 2 * i, hy * 12 + 1 + 2 * j)) solid++;
+    }
+  }
+  return solid === n * n ? 'F' : solid === 0 ? 'E' : 'P';
+}
+
+/**
+ * Bordas da grade de 12 px usadas por drones, thwumps e floorguards (não pela
+ * colisão do ninja). Mesma ordem de orthoEdges. Valor: 0 livre, 1 semissólida
+ * (rampa ou curva encosta na meia-célula), 2 sólida.
+ */
+export function gridEdges(id: number): { hor: number[]; ver: number[] } {
+  const cov = (hx: number, hy: number) =>
+    hx < 0 || hx > 1 || hy < 0 || hy > 1 ? 'E' : halfCellCoverage(id, hx, hy);
+  // A meia-célula é sólida colada no meio da borda? (mesma regra dos segmentos retos)
+  const stripFull = (pts: [number, number][]) => isSolid(id, pts[1]![0], pts[1]![1]);
+  const edge = (a: string, b: string, stripA: boolean, stripB: boolean): number => {
+    if (a === b && a !== 'P') return 0;
+    if (a === 'E' || b === 'E') {
+      const strip = a === 'E' ? stripB : stripA;
+      return strip ? 2 : 1;
+    }
+    return 0;
+  };
+  const along = [1, 6, 11];
+  const hor: number[] = [];
+  for (let row = 0; row < 3; row++) {
+    for (let half = 0; half < 2; half++) {
+      const y = 12 * row;
+      const xs = along.map((t) => 12 * half + t);
+      hor.push(
+        edge(
+          cov(half, row - 1),
+          cov(half, row),
+          stripFull(xs.map((x) => [x, y - 0.5])),
+          stripFull(xs.map((x) => [x, y + 0.5])),
+        ),
+      );
+    }
+  }
+  const ver: number[] = [];
+  for (let col = 0; col < 3; col++) {
+    for (let half = 0; half < 2; half++) {
+      const x = 12 * col;
+      const ys = along.map((t) => 12 * half + t);
+      ver.push(
+        edge(
+          cov(col - 1, half),
+          cov(col, half),
+          stripFull(ys.map((y) => [x - 0.5, y])),
+          stripFull(ys.map((y) => [x + 0.5, y])),
+        ),
+      );
+    }
+  }
+  return { hor, ver };
+}

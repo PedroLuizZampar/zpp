@@ -1,5 +1,4 @@
 import { CELL } from '../constants';
-import type { EntityDef } from '../level';
 import type { Ninja } from '../physics/ninja';
 import { LinearSegment, sweepCircleVsPoint } from '../physics/segments';
 import type { TileWorld } from '../physics/world';
@@ -23,8 +22,14 @@ export const TYPE = {
   launchPad: 10,
   plataforma: 11,
   bounceBlock: 17,
+  zapDrone: 14,
+  floorguard: 16,
+  thwump: 20,
   toggleMina: 21,
   boostPad: 24,
+  deathBall: 25,
+  miniDrone: 26,
+  shoveThwump: 28,
 } as const;
 
 /** Os nomes usados no JSON de fase. */
@@ -40,6 +45,12 @@ export const TYPE_BY_NAME: Record<string, number> = {
   bounce_block: TYPE.bounceBlock,
   toggle_mina: TYPE.toggleMina,
   boost_pad: TYPE.boostPad,
+  zap_drone: TYPE.zapDrone,
+  floorguard: TYPE.floorguard,
+  thwump: TYPE.thwump,
+  death_ball: TYPE.deathBall,
+  mini_drone: TYPE.miniDrone,
+  shove_thwump: TYPE.shoveThwump,
 };
 
 const DIAG = Math.sqrt(2) / 2;
@@ -53,6 +64,21 @@ export function orientationVector(o: number): [number, number] {
   return v;
 }
 
+export function overlapCircleVsSegment(
+  x: number, y: number, r: number, x1: number, y1: number, x2: number, y2: number,
+): boolean {
+  const px = x2 - x1;
+  const py = y2 - y1;
+  const dx = x - x1;
+  const dy = y - y1;
+  let u = (dx * px + dy * py) / (px * px + py * py);
+  u = Math.max(u, 0);
+  u = Math.min(u, 1);
+  const a = x1 + u * px;
+  const b = y1 + u * py;
+  return (x - a) * (x - a) + (y - b) * (y - b) < r * r;
+}
+
 export function overlapCircles(x1: number, y1: number, r1: number, x2: number, y2: number, r2: number): boolean {
   return Math.sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2)) < r1 + r2;
 }
@@ -61,7 +87,7 @@ export function overlapCircles(x1: number, y1: number, r1: number, x2: number, y
  * Se o ponto está dentro do quadrado (centro + meio lado), devolve a normal do
  * menor caminho para fora e as penetrações [nesse eixo, no outro].
  */
-function penetrationSquareVsPoint(
+export function penetrationSquareVsPoint(
   sx: number, sy: number, px: number, py: number, semi: number,
 ): { nx: number; ny: number; pen: number; other: number } | null {
   const dx = px - sx;
@@ -80,6 +106,8 @@ export interface EntityHost {
   readonly ninja: Ninja;
   readonly world: TileWorld;
   readonly grid: EntityGrid;
+  /** Death balls em ordem de criação (elas se repelem entre si). */
+  readonly deathBalls: readonly { x: number; y: number; vx: number; vy: number }[];
   collectGold(): void;
 }
 
@@ -90,6 +118,8 @@ export interface Depenetration {
 }
 
 export abstract class Entity {
+  /** Posição entre as entidades do mesmo tipo (ordem de criação). */
+  index = 0;
   active = true;
   logical = false;
   physical = false;
@@ -261,8 +291,12 @@ export abstract class DoorBase extends Entity {
   /** Centro da porta (para desenhar). */
   readonly doorX: number;
   readonly doorY: number;
+  private readonly edges: [number, number][];
 
-  constructor(type: number, x: number, y: number, orientation: number, swX: number, swY: number, world: TileWorld) {
+  constructor(
+    type: number, x: number, y: number, orientation: number, swX: number, swY: number,
+    private readonly world: TileWorld,
+  ) {
     super(type, x, y);
     this.logical = true;
     this.doorX = x;
@@ -275,6 +309,11 @@ export abstract class DoorBase extends Entity {
       ? new LinearSegment(x, y - 12, x, y + 12, false)
       : new LinearSegment(x - 12, y, x + 12, y, false);
     world.addSegment(cx, cy, this.segment);
+    // Bordas da grade de 12 px que a porta fechada bloqueia (para drones etc.).
+    const hx = 2 * (cx + 1);
+    const hy = 2 * (cy + 1);
+    this.edges = this.vertical ? [[hx, hy - 2], [hx, hy - 1]] : [[hx - 2, hy], [hx - 1, hy]];
+    for (const [ex, ey] of this.edges) world.addDoorEdge(this.vertical, ex, ey, 1);
     this.x = swX;
     this.y = swY;
     this.cell = cellOf(swX, swY);
@@ -283,6 +322,7 @@ export abstract class DoorBase extends Entity {
   setClosed(closed: boolean): void {
     this.closed = closed;
     this.segment.active = closed;
+    for (const [ex, ey] of this.edges) this.world.addDoorEdge(this.vertical, ex, ey, closed ? 1 : -1);
   }
 }
 
@@ -484,69 +524,4 @@ export class BoostPad extends Entity {
       this.touching = false;
     }
   }
-}
-
-/**
- * Cria as entidades de uma fase, na ordem canônica: a do JSON, com todas as
- * saídas agrupadas na posição da primeira (assim o formato original as lê).
- */
-export function canonicalOrder(defs: readonly EntityDef[]): EntityDef[] {
-  const exits = defs.filter((d) => d.t === 'saida');
-  const out: EntityDef[] = [];
-  let exitsPlaced = false;
-  for (const d of defs) {
-    if (d.t === 'saida') {
-      if (!exitsPlaced) out.push(...exits);
-      exitsPlaced = true;
-    } else {
-      out.push(d);
-    }
-  }
-  return out;
-}
-
-const UNIT = 6;
-
-export function createEntities(defs: readonly EntityDef[], world: TileWorld, grid: EntityGrid): Entity[] {
-  const all: Entity[] = [];
-  const add = (e: Entity, inGrid = true) => {
-    all.push(e);
-    if (inGrid) grid.add(e);
-  };
-  for (const d of canonicalOrder(defs)) {
-    const x = d.x * UNIT;
-    const y = d.y * UNIT;
-    const orient = typeof d.orient === 'number' ? d.orient : 0;
-    const sw = d.interruptor as { x: number; y: number } | undefined;
-    switch (d.t) {
-      case 'ninja':
-        break;
-      case 'mina': add(new Mine(TYPE.mina, x, y, 0)); break;
-      case 'toggle_mina': add(new Mine(TYPE.toggleMina, x, y, 1)); break;
-      case 'ouro': add(new Gold(x, y)); break;
-      case 'saida': {
-        if (!sw) throw new Error('saída sem interruptor');
-        const exit = new Exit(x, y);
-        add(exit, false);
-        add(new ExitSwitch(sw.x * UNIT, sw.y * UNIT, exit));
-        break;
-      }
-      case 'porta': add(new RegularDoor(x, y, orient, world)); break;
-      case 'porta_trancada':
-      case 'alcapao': {
-        if (!sw) throw new Error(`${d.t} sem interruptor`);
-        add(new SwitchDoor(TYPE_BY_NAME[d.t]!, x, y, orient, sw.x * UNIT, sw.y * UNIT, world));
-        break;
-      }
-      case 'launch_pad': add(new LaunchPad(x, y, orient)); break;
-      case 'plataforma': add(new OneWayPlatform(x, y, orient)); break;
-      case 'bounce_block': add(new BounceBlock(x, y)); break;
-      case 'boost_pad': add(new BoostPad(x, y)); break;
-      default:
-        // Entidades de conteúdo novo entram em fases futuras; por ora, ignoradas.
-        break;
-    }
-  }
-  // Ordem de atualização: por tipo, e por criação dentro do tipo.
-  return all.map((e, i) => [e, i] as const).sort((a, b) => a[0].type - b[0].type || a[1] - b[1]).map(([e]) => e);
 }

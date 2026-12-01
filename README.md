@@ -14,8 +14,9 @@ npm run build    # build estático em dist/
 ```
 
 Controles: ← → (ou A D) para andar, Z / Espaço / ↑ para pular. A fase
-inicial tem todos os objetos clássicos; `?fase=laboratorio` e
-`?fase=mostruario` abrem as fases de teste de física e de tiles.
+inicial tem todos os objetos clássicos; `?fase=inimigos` abre a sala dos
+inimigos, e `?fase=laboratorio` e `?fase=mostruario` as fases de teste de
+física e de tiles.
 
 ## Estrutura
 
@@ -29,7 +30,9 @@ src/core/     simulação pura: sem DOM, Canvas nem relógio
   sim.ts        avança um quadro por vez
   physics/      física do ninja, segmentos de colisão e testes de traço
   entities/     objetos clássicos (ouro, saída, portas, minas, launch pad…)
-src/render/   Canvas 2D e paletas (só leem o estado)
+                e inimigos (enemies.ts); factory.ts monta as entidades da fase
+src/render/   Canvas 2D e paletas (só leem o estado); stickNinja.ts tem as
+              poses do ninja de palito, geradas por código
 src/app/      teclado e integração com o navegador
 levels/       fases em JSON
 tools/tracos/ gerador dos traços de referência da física
@@ -45,6 +48,10 @@ Entidades (`t`): `ninja`, `ouro`, `mina`, `toggle_mina`, `boost_pad`,
 `bounce_block`, `saida` (com `interruptor: {x, y}`), `porta`,
 `porta_trancada` e `alcapao` (com `orient` e `interruptor`), `launch_pad` e
 `plataforma` (com `orient`, de 0 a 7: 0 direita, 2 baixo, 4 esquerda, 6 cima).
+
+Inimigos: `zap_drone` e `mini_drone` (com `orient` e `modo`: 0 segue a parede
+no sentido horário, 1 anti-horário, 2 e 3 vagam), `floorguard`, `thwump` (com
+`orient`: o lado que ataca), `shove_thwump` e `death_ball`.
 
 ## Física e testes de traço
 
@@ -62,6 +69,15 @@ git clone https://github.com/SimonV42/nclone /caminho/nclone
 NCLONE_DIR=/caminho/nclone python3 tools/tracos/gerar.py
 ```
 
+Nos traços da sala dos inimigos, as posições de todos os inimigos também são
+comparadas, inclusive por 600 quadros depois da morte do ninja.
+
+Uma diferença proposital: a grade de 12 px que drones, thwumps e floorguards
+usam para enxergar paredes é combinada de forma simétrica entre tiles vizinhos.
+No nclone essa combinação depende da ordem de leitura e deixa drones
+atravessarem tetos e paredes à esquerda; o gerador aplica a mesma regra
+simétrica ao nclone antes de gravar os traços (`bordas_simetricas`).
+
 Regra: nenhuma mudança na física entra sem os testes de traço passando.
 
 ## Estado
@@ -71,3 +87,7 @@ Regra: nenhuma mudança na física entra sem os testes de traço passando.
   impacto), validada por traços. O ninja ainda é um círculo provisório.
 - **F2:** objetos clássicos, cronômetro (90 s, ouro +2 s) e vitória na saída.
   21 traços de referência no total, todos batendo bit a bit.
+- **F3:** inimigos (zap drone, mini drone, floorguard, thwump, shove thwump,
+  death ball), morte por esmagamento, e o ninja de palito com poses próprias
+  (parado, correndo, derrapando, no ar, na parede, comemorando) que se desmonta
+  ao morrer. 29 traços, todos bit a bit.

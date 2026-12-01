@@ -1,5 +1,7 @@
 import { ENTITY_UNIT, STEP_HZ } from './constants';
-import { createEntities, EntityGrid, ExitSwitch, Gold, type Entity, type EntityHost } from './entities/entities';
+import { EntityGrid, ExitSwitch, Gold, TYPE, type Entity, type EntityHost } from './entities/entities';
+import type { DeathBall } from './entities/enemies';
+import { createEntities } from './entities/factory';
 import { INPUT_JUMP, INPUT_LEFT, INPUT_RIGHT, type FrameInput } from './input';
 import type { Level } from './level';
 import { Ninja, NinjaState } from './physics/ninja';
@@ -20,6 +22,7 @@ export class Simulation implements EntityHost {
   readonly world: TileWorld;
   readonly grid = new EntityGrid();
   readonly entities: Entity[];
+  readonly deathBalls: DeathBall[];
   readonly ninja: Ninja;
   frame = 0;
   input: FrameInput = 0;
@@ -37,6 +40,7 @@ export class Simulation implements EntityHost {
     const spawn = options.spawn ?? level.entidades.find((e) => e.t === 'ninja') ?? { x: 0, y: 0 };
     this.ninja = new Ninja(spawn.x * ENTITY_UNIT, spawn.y * ENTITY_UNIT);
     this.entities = createEntities(level.entidades, this.world, this.grid);
+    this.deathBalls = this.entities.filter((e): e is DeathBall => e.type === TYPE.deathBall);
     this.timeLeft = options.timeLeft ?? START_TIME_FRAMES;
   }
 

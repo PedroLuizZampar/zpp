@@ -4,6 +4,7 @@ import { parseLevel, type LevelData } from './core/level';
 import { Simulation } from './core/sim';
 import { GRAFITE } from './render/palette';
 import { Renderer } from './render/renderer';
+import inimigos from '../levels/inimigos.json';
 import laboratorio from '../levels/laboratorio.json';
 import mostruario from '../levels/mostruario.json';
 import objetos from '../levels/objetos.json';
@@ -11,9 +12,10 @@ import objetos from '../levels/objetos.json';
 const canvas = document.querySelector<HTMLCanvasElement>('#tela');
 if (!canvas) throw new Error('canvas #tela não encontrado');
 
-// ?fase=laboratorio ou ?fase=mostruario abrem as outras fases de teste.
+// ?fase=inimigos, ?fase=laboratorio ou ?fase=mostruario abrem as outras fases de teste.
 const FASES: Record<string, LevelData> = {
   objetos: objetos as LevelData,
+  inimigos: inimigos as LevelData,
   mostruario: mostruario as LevelData,
   laboratorio: laboratorio as LevelData,
 };

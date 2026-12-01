@@ -552,6 +552,144 @@
         "semente": 14,
         "quadros": 1500
       }
+    },
+    {
+      "nome": "inimigos_floorguard",
+      "fase": "inimigos",
+      "spawn": [
+        10,
+        70
+      ],
+      "inputs": [
+        [
+          "R",
+          70
+        ],
+        [
+          "-",
+          130
+        ]
+      ],
+      "apos_morte": 600
+    },
+    {
+      "nome": "inimigos_patrulha",
+      "fase": "inimigos",
+      "spawn": [
+        124,
+        62
+      ],
+      "inputs": [
+        [
+          "-",
+          900
+        ]
+      ],
+      "apos_morte": 600
+    },
+    {
+      "nome": "inimigos_thwump_vertical",
+      "fase": "inimigos",
+      "spawn": [
+        50,
+        86
+      ],
+      "inputs": [
+        [
+          "-",
+          10
+        ],
+        [
+          "R",
+          15
+        ],
+        [
+          "-",
+          120
+        ]
+      ],
+      "apos_morte": 600
+    },
+    {
+      "nome": "inimigos_shove_thwump",
+      "fase": "inimigos",
+      "spawn": [
+        104,
+        86
+      ],
+      "inputs": [
+        [
+          "L",
+          45
+        ],
+        [
+          "-",
+          20
+        ],
+        [
+          "RJ",
+          15
+        ],
+        [
+          "-",
+          60
+        ]
+      ],
+      "apos_morte": 600
+    },
+    {
+      "nome": "inimigos_thwump_horizontal",
+      "fase": "inimigos",
+      "spawn": [
+        150,
+        86
+      ],
+      "inputs": [
+        [
+          "-",
+          120
+        ]
+      ],
+      "apos_morte": 600
+    },
+    {
+      "nome": "inimigos_aleatorio_1",
+      "fase": "inimigos",
+      "spawn": [
+        124,
+        62
+      ],
+      "aleatorio": {
+        "semente": 31,
+        "quadros": 900
+      },
+      "apos_morte": 600
+    },
+    {
+      "nome": "inimigos_aleatorio_2",
+      "fase": "inimigos",
+      "spawn": [
+        10,
+        70
+      ],
+      "aleatorio": {
+        "semente": 32,
+        "quadros": 900
+      },
+      "apos_morte": 600
+    },
+    {
+      "nome": "inimigos_aleatorio_3",
+      "fase": "inimigos",
+      "spawn": [
+        104,
+        86
+      ],
+      "aleatorio": {
+        "semente": 33,
+        "quadros": 900
+      },
+      "apos_morte": 600
     }
   ]
 }

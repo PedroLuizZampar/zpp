@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import inimigos from '../../../levels/inimigos.json';
 import laboratorio from '../../../levels/laboratorio.json';
 import mostruario from '../../../levels/mostruario.json';
 import objetos from '../../../levels/objetos.json';
@@ -17,9 +18,27 @@ interface Traco {
   spawn: [number, number];
   inputs: number[];
   quadros: [number, number, number, number, number][];
+  /** Posições (x, y) dos inimigos em cada quadro, na ordem de atualização. */
+  inimigos?: number[][];
+  /** Quadros extras depois da morte do ninja (sem input): só os inimigos. */
+  inimigos_apos_morte?: number[][];
 }
 
+function posicoesDosInimigos(sim: Simulation): number[] {
+  return sim.entities.filter((e) => TIPOS_INIMIGOS.has(e.type)).flatMap((e) => [e.x, e.y]);
+}
+
+function compararInimigos(quadro: string, esperado: number[], obtido: number[]): void {
+  const k = obtido.findIndex((v, j) => Math.abs(v - esperado[j]!) > TOLERANCIA);
+  if (obtido.length !== esperado.length || k >= 0) {
+    throw new Error(`${quadro}: inimigos esperados ${esperado.join(', ')}; obtidos ${obtido.join(', ')}`);
+  }
+}
+
+const TIPOS_INIMIGOS = new Set([14, 16, 20, 25, 26, 28]);
+
 const FASES: Record<string, LevelData> = {
+  inimigos: inimigos as LevelData,
   laboratorio: laboratorio as LevelData,
   mostruario: mostruario as LevelData,
   objetos: objetos as LevelData,
@@ -57,6 +76,12 @@ describe('fidelidade da física (traços de referência)', () => {
               `obtido (${n.x}, ${n.y}) v(${n.vx}, ${n.vy}) estado ${n.state}`,
           );
         }
+        const esperado = traco.inimigos?.[i];
+        if (esperado) compararInimigos(`quadro ${i + 1}`, esperado, posicoesDosInimigos(sim));
+      });
+      traco.inimigos_apos_morte?.forEach((esperado, i) => {
+        sim.step(0);
+        compararInimigos(`quadro ${i + 1} após a morte`, esperado, posicoesDosInimigos(sim));
       });
     });
   }

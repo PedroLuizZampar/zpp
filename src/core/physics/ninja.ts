@@ -36,7 +36,7 @@ export enum NinjaState {
   Desativado = 9,
 }
 
-export type DeathCause = 'impacto' | 'esmagamento' | 'mina' | 'tempo';
+export type DeathCause = 'impacto' | 'esmagamento' | 'mina' | 'inimigo' | 'tempo';
 
 export class Ninja {
   readonly radius = NINJA_RADIUS;
@@ -146,7 +146,10 @@ export class Ninja {
         this.crushY += popY;
         this.crushLen += d.len;
       }
-      if (e.type === TYPE.bounceBlock) {
+      // Só o thwump esmaga.
+      if (e.type === TYPE.thwump) this.crushable = true;
+      // Blocos que empurram passam o empurrão para a velocidade.
+      if (e.type === TYPE.bounceBlock || e.type === TYPE.thwump || e.type === TYPE.shoveThwump) {
         this.vx += popX;
         this.vy += popY;
       }
@@ -300,7 +303,7 @@ export class Ninja {
       }
     }
 
-    // Esmagamento: só por entidades esmagadoras (thwump), que entram numa fase futura.
+    // Esmagamento: só quando um thwump participou do empurrão.
     if (this.crushable && this.crushLen > 0) {
       if (Math.sqrt(this.crushX * this.crushX + this.crushY * this.crushY) / this.crushLen < MIN_SURVIVABLE_CRUSHING) {
         this.kill('esmagamento');
