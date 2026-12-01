@@ -1,8 +1,12 @@
 import { CELL, GRID_COLS, GRID_ROWS, ROOM_H, ROOM_W } from '../core/constants';
 import { unpackInput } from '../core/input';
-import { entityPx, tileIndex, type Level } from '../core/level';
+import {
+  BoostPad, BounceBlock, DoorBase, Exit, ExitSwitch, Gold, LaunchPad, Mine, OneWayPlatform, RegularDoor,
+  SwitchDoor, type Entity,
+} from '../core/entities/entities';
+import { tileIndex, type Level } from '../core/level';
 import { NinjaState } from '../core/physics/ninja';
-import type { Simulation } from '../core/sim';
+import { START_TIME_FRAMES, type Simulation } from '../core/sim';
 import { tileShape } from '../core/tiles';
 import type { Palette } from './palette';
 
@@ -77,32 +81,112 @@ export class Renderer {
 
   draw(sim: Simulation): void {
     const g = this.ctx;
-    const p = this.palette;
     if (this.tileLayer) g.drawImage(this.tileLayer, 0, 0);
 
     // Coordenadas do mundo já contam a partir do canto da borda.
-    for (const e of sim.level.entidades) {
-      const { x, y } = entityPx(e);
-      switch (e.t) {
-        case 'ouro':
-          g.fillStyle = p.ouro;
-          g.fillRect(x - 6, y - 6, 12, 12);
-          break;
-        case 'interruptor':
-          g.fillStyle = p.interruptor;
-          circle(g, x, y, 6);
-          break;
-        case 'saida':
-          g.fillStyle = p.saida;
-          g.fillRect(x - 12, y - 12, 24, 24);
-          g.fillStyle = p.fundo;
-          g.fillRect(x - 1, y - 12, 2, 24);
-          break;
-      }
-    }
+    // Portas primeiro (são parte da parede), depois o resto.
+    for (const e of sim.entities) if (e instanceof DoorBase) this.drawDoor(e);
+    for (const e of sim.entities) if (!(e instanceof DoorBase) || e instanceof SwitchDoor) this.drawEntity(e, sim);
 
     this.drawNinja(sim);
     this.drawHud(sim);
+  }
+
+  private drawDoor(d: DoorBase): void {
+    const g = this.ctx;
+    const p = this.palette;
+    const locked = d instanceof SwitchDoor && !d.trap;
+    g.fillStyle = locked ? p.interruptor : p.movel;
+    const [w, h] = d.vertical ? [4, 24] : [24, 4];
+    if (d.closed) {
+      g.fillRect(d.doorX - w / 2, d.doorY - h / 2, w, h);
+    } else {
+      // Aberta: só as duas pontas, como batentes.
+      const [bw, bh] = d.vertical ? [4, 3] : [3, 4];
+      g.fillRect(d.doorX - w / 2, d.doorY - h / 2, bw, bh);
+      g.fillRect(d.doorX + w / 2 - bw, d.doorY + h / 2 - bh, bw, bh);
+    }
+  }
+
+  private drawEntity(e: Entity, sim: Simulation): void {
+    const g = this.ctx;
+    const p = this.palette;
+    const { x, y } = e;
+    if (e instanceof Gold) {
+      if (!e.active) return;
+      g.fillStyle = p.ouro;
+      g.fillRect(x - 5, y - 5, 10, 10);
+    } else if (e instanceof Mine) {
+      if (e.state === 0) {
+        g.fillStyle = p.perigo;
+        circle(g, x, y, 4);
+        g.fillRect(x - 6, y - 1, 12, 2);
+        g.fillRect(x - 1, y - 6, 2, 12);
+      } else {
+        g.strokeStyle = e.state === 2 ? p.perigo : p.movel;
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(x, y, 4, 0, Math.PI * 2);
+        g.stroke();
+      }
+    } else if (e instanceof Exit) {
+      const open = sim.exitOpen;
+      g.fillStyle = p.saida;
+      if (open) {
+        g.fillRect(x - 12, y - 12, 24, 24);
+        g.fillStyle = p.fundo;
+        g.fillRect(x - 1, y - 12, 2, 24);
+      } else {
+        g.lineWidth = 2;
+        g.strokeStyle = p.saida;
+        g.strokeRect(x - 11, y - 11, 22, 22);
+      }
+    } else if (e instanceof ExitSwitch) {
+      if (!e.active) return;
+      g.fillStyle = p.saida;
+      g.fillRect(x - 6, y - 6, 12, 12);
+      g.fillStyle = p.fundo;
+      g.fillRect(x - 3, y - 3, 6, 6);
+    } else if (e instanceof SwitchDoor) {
+      if (!e.active) return;
+      g.fillStyle = e.trap ? p.movel : p.interruptor;
+      g.fillRect(x - 5, y - 5, 10, 10);
+    } else if (e instanceof LaunchPad) {
+      // Triângulo apontando na direção do arremesso.
+      const a = Math.atan2(e.ny, e.nx);
+      g.save();
+      g.translate(x, y);
+      g.rotate(a);
+      g.fillStyle = p.interruptor;
+      g.beginPath();
+      g.moveTo(6, 0);
+      g.lineTo(-2, -8);
+      g.lineTo(-2, 8);
+      g.closePath();
+      g.fill();
+      g.restore();
+    } else if (e instanceof OneWayPlatform) {
+      const a = Math.atan2(e.ny, e.nx);
+      g.save();
+      g.translate(x, y);
+      g.rotate(a);
+      g.fillStyle = p.movel;
+      g.fillRect(-3, -12, 3, 24);
+      g.restore();
+    } else if (e instanceof BounceBlock) {
+      g.fillStyle = p.movel;
+      g.fillRect(x - 9, y - 9, 18, 18);
+      g.fillStyle = p.fundo;
+      g.fillRect(x - 4, y - 4, 8, 8);
+    } else if (e instanceof BoostPad) {
+      g.strokeStyle = p.interruptor;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(x, y, 5, 0, Math.PI * 2);
+      g.stroke();
+    } else if (e instanceof RegularDoor) {
+      // A porta comum já foi desenhada.
+    }
   }
 
   /** Provisório: círculo do tamanho da colisão + faixa. O boneco de palito vem depois. */
@@ -126,14 +210,29 @@ export class Renderer {
 
   private drawHud(sim: Simulation): void {
     const g = this.ctx;
+    const p = this.palette;
     const level = sim.level;
+    // Barra de tempo fina no topo da borda.
+    const frac = Math.min(1, sim.timeLeft / START_TIME_FRAMES);
+    g.fillStyle = p.tileSombra;
+    g.fillRect(0, 0, VIEW_W, 3);
+    g.fillStyle = sim.timeLeft < 10 * 60 ? p.perigo : p.ouro;
+    g.fillRect(0, 0, VIEW_W * frac, 3);
+
     const { left, right, jump } = unpackInput(sim.input);
-    g.fillStyle = this.palette.texto;
+    g.fillStyle = p.texto;
     g.font = '12px ui-monospace, monospace';
     g.textBaseline = 'middle';
     const keys = `${left ? '◀' : '·'} ${jump ? '▲' : '·'} ${right ? '▶' : '·'}`;
-    const estado = NinjaState[sim.ninja.state];
-    g.fillText(`${level.nome}   quadro ${sim.frame}   ${keys}   ${estado}`, 8, BORDER / 2);
+    const secs = (sim.timeLeft / 60).toFixed(1);
+    g.fillText(`${level.nome}   ${secs} s   ouro ${sim.goldCollected}/${sim.goldTotal}   ${keys}`, 8, BORDER / 2 + 1);
+
+    if (sim.won) {
+      g.textAlign = 'center';
+      g.font = '20px ui-monospace, monospace';
+      g.fillText('fase concluída', VIEW_W / 2, VIEW_H / 2);
+      g.textAlign = 'left';
+    }
   }
 }
 

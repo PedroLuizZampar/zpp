@@ -13,8 +13,9 @@ npm test         # testes (Vitest)
 npm run build    # build estático em dist/
 ```
 
-Controles: ← → (ou A D) para andar, Z / Espaço / ↑ para pular. Abra
-`?fase=laboratorio` para a fase de testes de física.
+Controles: ← → (ou A D) para andar, Z / Espaço / ↑ para pular. A fase
+inicial tem todos os objetos clássicos; `?fase=laboratorio` e
+`?fase=mostruario` abrem as fases de teste de física e de tiles.
 
 ## Estrutura
 
@@ -27,6 +28,7 @@ src/core/     simulação pura: sem DOM, Canvas nem relógio
   level.ts      formato de fase em JSON
   sim.ts        avança um quadro por vez
   physics/      física do ninja, segmentos de colisão e testes de traço
+  entities/     objetos clássicos (ouro, saída, portas, minas, launch pad…)
 src/render/   Canvas 2D e paletas (só leem o estado)
 src/app/      teclado e integração com o navegador
 levels/       fases em JSON
@@ -38,6 +40,11 @@ tools/tracos/ gerador dos traços de referência da física
 `tiles` são 23 linhas de 42 caracteres. Cada caractere é o ID do tile em base
 36 (`0` vazio, `1` cheio, `2`–`x` os demais formatos). Posições de entidade
 ficam em unidades de 6 px (4 por célula), contadas a partir do canto da borda.
+
+Entidades (`t`): `ninja`, `ouro`, `mina`, `toggle_mina`, `boost_pad`,
+`bounce_block`, `saida` (com `interruptor: {x, y}`), `porta`,
+`porta_trancada` e `alcapao` (com `orient` e `interruptor`), `launch_pad` e
+`plataforma` (com `orient`, de 0 a 7: 0 direita, 2 baixo, 4 esquerda, 6 cima).
 
 ## Física e testes de traço
 
@@ -61,4 +68,6 @@ Regra: nenhuma mudança na física entra sem os testes de traço passando.
 
 - **F0:** loop de 60 Hz, teclado, desenho dos 34 tiles, deploy no GitHub Pages.
 - **F1:** física do ninja (correr, pular, rampas, curvas, parede, morte por
-  impacto), validada por 14 traços. O ninja ainda é um círculo provisório.
+  impacto), validada por traços. O ninja ainda é um círculo provisório.
+- **F2:** objetos clássicos, cronômetro (90 s, ouro +2 s) e vitória na saída.
+  21 traços de referência no total, todos batendo bit a bit.

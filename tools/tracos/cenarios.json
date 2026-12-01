@@ -1,19 +1,557 @@
 {
   "_doc": "Cenários de traço. inputs: lista de [teclas, quadros]; teclas usa L (esquerda), R (direita), J (pular), '-' nada. spawn em unidades de 6 px a partir da borda.",
   "cenarios": [
-    { "nome": "parado", "fase": "laboratorio", "spawn": [14, 86], "inputs": [["-", 60]] },
-    { "nome": "corrida_plana_com_lombada", "fase": "laboratorio", "spawn": [10, 86], "inputs": [["R", 70], ["-", 50], ["L", 40], ["-", 30]] },
-    { "nome": "pulo_curto_e_longo", "fase": "laboratorio", "spawn": [14, 86], "inputs": [["J", 4], ["-", 60], ["J", 70], ["-", 60]] },
-    { "nome": "pulo_correndo", "fase": "laboratorio", "spawn": [10, 86], "inputs": [["R", 20], ["RJ", 30], ["R", 25], ["-", 10], ["LJ", 20], ["L", 30]] },
-    { "nome": "parede_deslizar_e_pular", "fase": "laboratorio", "spawn": [30, 86], "inputs": [["R", 12], ["RJ", 25], ["R", 30], ["RJ", 8], ["R", 6], ["J", 10], ["L", 8], ["LJ", 10], ["R", 12], ["RJ", 10], ["R", 40], ["-", 40]] },
-    { "nome": "rampa_45_subida_e_pulos", "fase": "laboratorio", "spawn": [50, 86], "inputs": [["R", 45], ["RJ", 12], ["R", 10], ["-", 20], ["L", 50], ["LJ", 15], ["L", 30], ["-", 40]] },
-    { "nome": "descida_suave", "fase": "laboratorio", "spawn": [74, 74], "inputs": [["R", 30], ["RJ", 8], ["R", 30], ["-", 30], ["L", 25], ["LJ", 20], ["L", 30], ["-", 30]] },
-    { "nome": "teto_baixo", "fase": "laboratorio", "spawn": [118, 86], "inputs": [["J", 30], ["-", 20], ["RJ", 30], ["R", 20], ["-", 20]] },
-    { "nome": "tubo_e_parede_direita", "fase": "laboratorio", "spawn": [118, 86], "inputs": [["R", 50], ["RJ", 20], ["R", 30], ["LJ", 10], ["L", 30], ["-", 40]] },
-    { "nome": "queda_fatal", "fase": "laboratorio", "spawn": [130, 10], "inputs": [["-", 150]] },
-    { "nome": "queda_em_rampa", "fase": "laboratorio", "spawn": [158, 10], "inputs": [["-", 30], ["R", 40], ["-", 60]] },
-    { "nome": "aleatorio_1", "fase": "laboratorio", "spawn": [74, 74], "aleatorio": { "semente": 1, "quadros": 900 } },
-    { "nome": "aleatorio_2", "fase": "laboratorio", "spawn": [30, 86], "aleatorio": { "semente": 2, "quadros": 900 } },
-    { "nome": "aleatorio_mostruario", "fase": "mostruario", "spawn": [18, 86], "aleatorio": { "semente": 3, "quadros": 1200 } }
+    {
+      "nome": "parado",
+      "fase": "laboratorio",
+      "spawn": [
+        14,
+        86
+      ],
+      "inputs": [
+        [
+          "-",
+          60
+        ]
+      ]
+    },
+    {
+      "nome": "corrida_plana_com_lombada",
+      "fase": "laboratorio",
+      "spawn": [
+        10,
+        86
+      ],
+      "inputs": [
+        [
+          "R",
+          70
+        ],
+        [
+          "-",
+          50
+        ],
+        [
+          "L",
+          40
+        ],
+        [
+          "-",
+          30
+        ]
+      ]
+    },
+    {
+      "nome": "pulo_curto_e_longo",
+      "fase": "laboratorio",
+      "spawn": [
+        14,
+        86
+      ],
+      "inputs": [
+        [
+          "J",
+          4
+        ],
+        [
+          "-",
+          60
+        ],
+        [
+          "J",
+          70
+        ],
+        [
+          "-",
+          60
+        ]
+      ]
+    },
+    {
+      "nome": "pulo_correndo",
+      "fase": "laboratorio",
+      "spawn": [
+        10,
+        86
+      ],
+      "inputs": [
+        [
+          "R",
+          20
+        ],
+        [
+          "RJ",
+          30
+        ],
+        [
+          "R",
+          25
+        ],
+        [
+          "-",
+          10
+        ],
+        [
+          "LJ",
+          20
+        ],
+        [
+          "L",
+          30
+        ]
+      ]
+    },
+    {
+      "nome": "parede_deslizar_e_pular",
+      "fase": "laboratorio",
+      "spawn": [
+        30,
+        86
+      ],
+      "inputs": [
+        [
+          "R",
+          12
+        ],
+        [
+          "RJ",
+          25
+        ],
+        [
+          "R",
+          30
+        ],
+        [
+          "RJ",
+          8
+        ],
+        [
+          "R",
+          6
+        ],
+        [
+          "J",
+          10
+        ],
+        [
+          "L",
+          8
+        ],
+        [
+          "LJ",
+          10
+        ],
+        [
+          "R",
+          12
+        ],
+        [
+          "RJ",
+          10
+        ],
+        [
+          "R",
+          40
+        ],
+        [
+          "-",
+          40
+        ]
+      ]
+    },
+    {
+      "nome": "rampa_45_subida_e_pulos",
+      "fase": "laboratorio",
+      "spawn": [
+        50,
+        86
+      ],
+      "inputs": [
+        [
+          "R",
+          45
+        ],
+        [
+          "RJ",
+          12
+        ],
+        [
+          "R",
+          10
+        ],
+        [
+          "-",
+          20
+        ],
+        [
+          "L",
+          50
+        ],
+        [
+          "LJ",
+          15
+        ],
+        [
+          "L",
+          30
+        ],
+        [
+          "-",
+          40
+        ]
+      ]
+    },
+    {
+      "nome": "descida_suave",
+      "fase": "laboratorio",
+      "spawn": [
+        74,
+        74
+      ],
+      "inputs": [
+        [
+          "R",
+          30
+        ],
+        [
+          "RJ",
+          8
+        ],
+        [
+          "R",
+          30
+        ],
+        [
+          "-",
+          30
+        ],
+        [
+          "L",
+          25
+        ],
+        [
+          "LJ",
+          20
+        ],
+        [
+          "L",
+          30
+        ],
+        [
+          "-",
+          30
+        ]
+      ]
+    },
+    {
+      "nome": "teto_baixo",
+      "fase": "laboratorio",
+      "spawn": [
+        118,
+        86
+      ],
+      "inputs": [
+        [
+          "J",
+          30
+        ],
+        [
+          "-",
+          20
+        ],
+        [
+          "RJ",
+          30
+        ],
+        [
+          "R",
+          20
+        ],
+        [
+          "-",
+          20
+        ]
+      ]
+    },
+    {
+      "nome": "tubo_e_parede_direita",
+      "fase": "laboratorio",
+      "spawn": [
+        118,
+        86
+      ],
+      "inputs": [
+        [
+          "R",
+          50
+        ],
+        [
+          "RJ",
+          20
+        ],
+        [
+          "R",
+          30
+        ],
+        [
+          "LJ",
+          10
+        ],
+        [
+          "L",
+          30
+        ],
+        [
+          "-",
+          40
+        ]
+      ]
+    },
+    {
+      "nome": "queda_fatal",
+      "fase": "laboratorio",
+      "spawn": [
+        130,
+        10
+      ],
+      "inputs": [
+        [
+          "-",
+          150
+        ]
+      ]
+    },
+    {
+      "nome": "queda_em_rampa",
+      "fase": "laboratorio",
+      "spawn": [
+        158,
+        10
+      ],
+      "inputs": [
+        [
+          "-",
+          30
+        ],
+        [
+          "R",
+          40
+        ],
+        [
+          "-",
+          60
+        ]
+      ]
+    },
+    {
+      "nome": "aleatorio_1",
+      "fase": "laboratorio",
+      "spawn": [
+        74,
+        74
+      ],
+      "aleatorio": {
+        "semente": 1,
+        "quadros": 900
+      }
+    },
+    {
+      "nome": "aleatorio_2",
+      "fase": "laboratorio",
+      "spawn": [
+        30,
+        86
+      ],
+      "aleatorio": {
+        "semente": 2,
+        "quadros": 900
+      }
+    },
+    {
+      "nome": "aleatorio_mostruario",
+      "fase": "mostruario",
+      "spawn": [
+        18,
+        86
+      ],
+      "aleatorio": {
+        "semente": 3,
+        "quadros": 1200
+      }
+    },
+    {
+      "nome": "objetos_percurso",
+      "fase": "objetos",
+      "spawn": [
+        10,
+        86
+      ],
+      "inputs": [
+        [
+          "R",
+          70
+        ],
+        [
+          "RJ",
+          10
+        ],
+        [
+          "R",
+          60
+        ],
+        [
+          "-",
+          20
+        ],
+        [
+          "RJ",
+          30
+        ],
+        [
+          "R",
+          120
+        ],
+        [
+          "RJ",
+          15
+        ],
+        [
+          "R",
+          200
+        ],
+        [
+          "-",
+          60
+        ]
+      ]
+    },
+    {
+      "nome": "objetos_launch_pad",
+      "fase": "objetos",
+      "spawn": [
+        60,
+        86
+      ],
+      "inputs": [
+        [
+          "R",
+          22
+        ],
+        [
+          "-",
+          120
+        ],
+        [
+          "R",
+          6
+        ],
+        [
+          "-",
+          80
+        ],
+        [
+          "L",
+          30
+        ],
+        [
+          "R",
+          40
+        ],
+        [
+          "LJ",
+          20
+        ],
+        [
+          "-",
+          60
+        ]
+      ]
+    },
+    {
+      "nome": "objetos_bounce_block",
+      "fase": "objetos",
+      "spawn": [
+        74,
+        86
+      ],
+      "inputs": [
+        [
+          "R",
+          40
+        ],
+        [
+          "RJ",
+          20
+        ],
+        [
+          "-",
+          40
+        ],
+        [
+          "L",
+          20
+        ],
+        [
+          "LJ",
+          25
+        ],
+        [
+          "R",
+          30
+        ],
+        [
+          "-",
+          60
+        ]
+      ]
+    },
+    {
+      "nome": "objetos_aleatorio_1",
+      "fase": "objetos",
+      "spawn": [
+        10,
+        86
+      ],
+      "aleatorio": {
+        "semente": 11,
+        "quadros": 1500
+      }
+    },
+    {
+      "nome": "objetos_aleatorio_2",
+      "fase": "objetos",
+      "spawn": [
+        60,
+        86
+      ],
+      "aleatorio": {
+        "semente": 12,
+        "quadros": 1500
+      }
+    },
+    {
+      "nome": "objetos_aleatorio_3",
+      "fase": "objetos",
+      "spawn": [
+        100,
+        86
+      ],
+      "aleatorio": {
+        "semente": 13,
+        "quadros": 1500
+      }
+    },
+    {
+      "nome": "objetos_aleatorio_4",
+      "fase": "objetos",
+      "spawn": [
+        140,
+        86
+      ],
+      "aleatorio": {
+        "semente": 14,
+        "quadros": 1500
+      }
+    }
   ]
 }

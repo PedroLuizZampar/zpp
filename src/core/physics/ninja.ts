@@ -1,3 +1,5 @@
+import type { Entity, EntityHost } from '../entities/entities';
+import { TYPE } from '../entities/entities';
 import type { TileWorld } from './world';
 
 /**
@@ -34,9 +36,10 @@ export enum NinjaState {
   Desativado = 9,
 }
 
-export type DeathCause = 'impacto' | 'esmagamento';
+export type DeathCause = 'impacto' | 'esmagamento' | 'mina' | 'tempo';
 
 export class Ninja {
+  readonly radius = NINJA_RADIUS;
   x: number;
   y: number;
   vx = 0;
@@ -65,10 +68,16 @@ export class Ninja {
   private jumpBuffer = -1;
   private floorBuffer = -1;
   private wallBuffer = -1;
+  private launchPadBuffer = -1;
+  private lpBoostX = 0;
+  private lpBoostY = 0;
+  /** Fração do quadro em que tocou a saída (pontuação exata). */
+  fractionalFrame = 0;
 
+  // Posição antes da integração deste quadro.
+  xOld = 0;
+  yOld = 0;
   // Valores de trabalho da fase de colisão.
-  private xOld = 0;
-  private yOld = 0;
   private vxOld = 0;
   private vyOld = 0;
   private floorCount = 0;
@@ -89,6 +98,11 @@ export class Ninja {
 
   get alive(): boolean {
     return this.state < NinjaState.Morto;
+  }
+
+  /** Pode interagir com perigos e objetos? (não morto, não comemorando, não desativado) */
+  get validTarget(): boolean {
+    return this.state !== NinjaState.Morto && this.state !== NinjaState.Comemorando && this.state !== NinjaState.Desativado;
   }
 
   /** Arrasto e gravidade antes da colisão. */
@@ -115,6 +129,43 @@ export class Ninja {
     this.crushX = 0;
     this.crushY = 0;
     this.crushLen = 0;
+  }
+
+  /** Colisão física com entidades (plataformas de mão única, bounce blocks). */
+  collideVsObjects(host: EntityHost): void {
+    for (const e of host.grid.near(this.x, this.y)) {
+      if (!e.physical) continue;
+      const d = e.physicalCollision!(host);
+      if (!d) continue;
+      const popX = d.nx * d.len;
+      const popY = d.ny * d.len;
+      this.x += popX;
+      this.y += popY;
+      if (e.type !== TYPE.bounceBlock) {
+        this.crushX += popX;
+        this.crushY += popY;
+        this.crushLen += d.len;
+      }
+      if (e.type === TYPE.bounceBlock) {
+        this.vx += popX;
+        this.vy += popY;
+      }
+      if (e.type === TYPE.plataforma) {
+        const nvx = (this.vx * d.ny - this.vy * d.nx) * d.ny;
+        const nvy = (this.vx * d.ny - this.vy * d.nx) * -d.nx;
+        this.vx = nvx;
+        this.vy = nvy;
+      }
+      if (d.ny >= -0.0001) {
+        this.ceilingCount++;
+        this.ceilingNX += d.nx;
+        this.ceilingNY += d.ny;
+      } else {
+        this.floorCount++;
+        this.floorNX += d.nx;
+        this.floorNY += d.ny;
+      }
+    }
   }
 
   collideVsTiles(world: TileWorld): void {
@@ -164,8 +215,35 @@ export class Ninja {
   }
 
   /** Parede, chão, teto e mortes por impacto ou esmagamento. */
-  postCollision(world: TileWorld): void {
+  postCollision(host: EntityHost): void {
+    const world = host.world;
     let wallNormal = 0;
+    // Colisões lógicas: ouro, interruptores, minas, launch pad; e paredes de entidades.
+    const near: Entity[] = host.grid.near(this.x, this.y);
+    for (const e of near) {
+      if (!e.logical) continue;
+      const r = e.logicalCollision!(host);
+      if (!r) continue;
+      if (e.type === TYPE.launchPad && Array.isArray(r)) {
+        const bx = (r[0] * 2) / 3;
+        const by = (r[1] * 2) / 3;
+        this.x += bx;
+        this.y += by;
+        this.vx = bx;
+        this.vy = by;
+        this.floorCount = 0;
+        this.floorBuffer = -1;
+        const len = Math.sqrt(bx * bx + by * by);
+        this.lpBoostX = bx / len;
+        this.lpBoostY = by / len;
+        this.launchPadBuffer = 0;
+        if (this.state === NinjaState.Pulando) this.gravity = GRAVITY_FALL;
+        this.state = NinjaState.Caindo;
+      } else if (!wallNormal && typeof r === 'number') {
+        wallNormal = r;
+      }
+    }
+
     const rad = NINJA_RADIUS + 0.1;
     for (const s of world.segmentsIn(this.x - rad, this.y - rad, this.x + rad, this.y + rad)) {
       const c = s.closestPoint(this.x, this.y);
@@ -233,6 +311,7 @@ export class Ninja {
   private floorJump(): void {
     this.jumpBuffer = -1;
     this.floorBuffer = -1;
+    this.launchPadBuffer = -1;
     this.state = NinjaState.Pulando;
     this.gravity = GRAVITY_JUMP;
     let jx: number;
@@ -291,7 +370,19 @@ export class Ninja {
     this.y += jy;
     this.jumpBuffer = -1;
     this.wallBuffer = -1;
+    this.launchPadBuffer = -1;
     this.jumpDuration = 0;
+  }
+
+  private launchPadJump(): void {
+    this.floorBuffer = -1;
+    this.wallBuffer = -1;
+    this.jumpBuffer = -1;
+    this.launchPadBuffer = -1;
+    let scale = 2 * Math.abs(this.lpBoostX) + 2;
+    if (scale === 2) scale = 1.7;
+    this.vx += (this.lpBoostX * scale * 2) / 3;
+    this.vy += (this.lpBoostY * scale * 2) / 3;
   }
 
   /** Lê o input e decide: troca de estado, aceleração, atrito, pulos. */
@@ -299,7 +390,9 @@ export class Ninja {
     const newJump = this.jumpInput && !this.jumpInputOld;
     this.jumpInputOld = this.jumpInput;
 
-    // Avança as tolerâncias (valem por 5 quadros).
+    // Avança as tolerâncias (pulo, parede e chão valem 5 quadros; launch pad, 4).
+    this.launchPadBuffer = this.launchPadBuffer > -1 && this.launchPadBuffer < 3 ? this.launchPadBuffer + 1 : -1;
+    const inLpBuffer = this.launchPadBuffer > -1 && this.launchPadBuffer < 4;
     this.jumpBuffer = this.jumpBuffer > -1 && this.jumpBuffer < 5 ? this.jumpBuffer + 1 : -1;
     const inJumpBuffer = this.jumpBuffer > -1 && this.jumpBuffer < 5;
     this.wallBuffer = this.wallBuffer > -1 && this.wallBuffer < 5 ? this.wallBuffer + 1 : -1;
@@ -406,6 +499,10 @@ export class Ninja {
         this.floorJump();
         return;
       }
+      if (inLpBuffer && newJump) {
+        this.launchPadJump();
+        return;
+      }
     }
     if (!this.walled) {
       if (this.state === NinjaState.DeslizandoParede) this.state = NinjaState.Caindo;
@@ -431,17 +528,5 @@ export class Ninja {
       if (this.state === NinjaState.Pulando) this.gravity = GRAVITY_FALL;
       this.state = NinjaState.Comemorando;
     }
-  }
-
-  /** Um quadro completo de física do ninja (sem entidades). */
-  step(world: TileWorld): void {
-    if (this.state === NinjaState.Desativado) return;
-    if (this.state !== NinjaState.Morto) {
-      this.integrate();
-      this.preCollision();
-      for (let i = 0; i < 4; i++) this.collideVsTiles(world);
-      this.postCollision(world);
-    }
-    this.think();
   }
 }
