@@ -30,10 +30,10 @@ describe('formato de fase', () => {
 describe('Simulation', () => {
   it('nasce no ponto do ninja e grava cada input como replay', () => {
     const sim = new Simulation(parseLevel(data));
-    expect(sim.state.ninja).toEqual({ x: 14 * 6, y: 82 * 6 });
+    expect([sim.ninja.x, sim.ninja.y]).toEqual([18 * 6, 86 * 6]);
     sim.step(packInput(false, true, false));
     sim.step(packInput(false, true, true));
-    expect(sim.state.frame).toBe(2);
+    expect(sim.frame).toBe(2);
     expect(sim.inputs).toEqual([0b010, 0b110]);
   });
 });

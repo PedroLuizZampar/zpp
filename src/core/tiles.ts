@@ -1,9 +1,8 @@
 /**
  * Os 34 formatos de tile (0 vazio + 33 sólidos), descritos como polígonos em
  * coordenadas de célula (0 a 1, y para baixo). Esta descrição serve para
- * DESENHAR e validar o editor. A colisão da F1 vai usar os mapas de segmentos
- * próprios (retos, diagonais e arcos de raio 24), e a orientação exata de
- * cada ID será conferida contra o simulador de referência nessa fase.
+ * DESENHAR e validar o editor. A colisão usa physics/tileGeometry.ts, que
+ * descreve os mesmos formatos como segmentos (retos, diagonais e arcos de raio 24).
  */
 export type Point = readonly [number, number];
 export type Polygon = readonly Point[];
@@ -39,9 +38,12 @@ function rotate(p: Polygon, n: number): Polygon {
   return out;
 }
 
-/** Espelha: variante 0 = original, 1 = horizontal, 2 = vertical, 3 = ambos. */
+/**
+ * Leva a forma do canto superior esquerdo para o canto da variante:
+ * 0 superior-esquerdo, 1 superior-direito, 2 inferior-direito, 3 inferior-esquerdo.
+ */
 function mirror(p: Polygon, v: number): Polygon {
-  const fx = v === 1 || v === 3;
+  const fx = v === 1 || v === 2;
   const fy = v === 2 || v === 3;
   const out = p.map(([x, y]) => [fx ? 1 - x : x, fy ? 1 - y : y] as const);
   // Um espelho simples inverte o sentido do polígono; reverte para manter a ordem.
