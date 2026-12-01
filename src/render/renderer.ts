@@ -4,11 +4,22 @@ import {
   BoostPad, BounceBlock, DoorBase, Exit, ExitSwitch, Gold, LaunchPad, Mine, OneWayPlatform, RegularDoor,
   SwitchDoor, type Entity,
 } from '../core/entities/entities';
+import { DeathBall, Drone, Floorguard, ShoveThwump, Thwump } from '../core/entities/enemies';
 import { tileIndex, type Level } from '../core/level';
 import { NinjaState } from '../core/physics/ninja';
 import { START_TIME_FRAMES, type Simulation } from '../core/sim';
 import { tileShape } from '../core/tiles';
 import type { Palette } from './palette';
+import { groundPose, poseFor, poseSegments, type Point } from './stickNinja';
+
+/** Pedaço do boneco desmontado na morte (só visual). */
+interface Piece {
+  a: Point;
+  b: Point;
+  vx: number;
+  vy: number;
+  spin: number;
+}
 
 /** Borda sólida de uma célula em volta da sala. */
 const BORDER = CELL;
@@ -23,6 +34,12 @@ export const VIEW_H = ROOM_H + BORDER * 2;
 export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
   private tileLayer: HTMLCanvasElement | null = null;
+  // Estado só de animação; reiniciado quando a simulação recomeça.
+  private animFrame = -1;
+  private runPhase = 0;
+  private facing = 1;
+  private pieces: Piece[] | null = null;
+  private deathAt = 0;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -184,28 +201,185 @@ export class Renderer {
       g.beginPath();
       g.arc(x, y, 5, 0, Math.PI * 2);
       g.stroke();
+    } else if (e instanceof Drone) {
+      this.drawDrone(e);
+    } else if (e instanceof Floorguard) {
+      // Bloco baixo com um olho que olha para onde corre.
+      g.fillStyle = p.drone;
+      g.fillRect(x - 6, y - 6, 12, 12);
+      g.fillStyle = p.perigo;
+      g.fillRect(x - 1.5 + e.state * 2.5, y - 3, 3, 3);
+    } else if (e instanceof Thwump) {
+      g.fillStyle = p.movel;
+      g.fillRect(x - 9, y - 9, 18, 18);
+      // A face de ataque é a única parte que mata.
+      const [x1, y1, x2, y2] = e.lethalFace();
+      const inset = e.horizontal ? [-e.direction * 2, 0] : [0, -e.direction * 2];
+      g.strokeStyle = p.perigo;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(x1 + inset[0]!, y1 + inset[1]!);
+      g.lineTo(x2 + inset[0]!, y2 + inset[1]!);
+      g.stroke();
+      if (e.state === 1) {
+        g.fillStyle = p.perigo;
+        g.fillRect(x - 2, y - 2, 4, 4);
+      }
+    } else if (e instanceof ShoveThwump) {
+      // Casca empurrável; o núcleo letal fica exposto quando ela dispara.
+      g.strokeStyle = p.movel;
+      g.lineWidth = 3;
+      g.strokeRect(x - 10.5, y - 10.5, 21, 21);
+      if (e.state <= 1) {
+        g.fillStyle = p.movel;
+        g.fillRect(x - 7, y - 7, 14, 14);
+      }
+      g.fillStyle = p.perigo;
+      circle(g, x, y, e.state <= 1 ? 3 : 6);
+    } else if (e instanceof DeathBall) {
+      g.strokeStyle = p.drone;
+      g.lineWidth = 1;
+      g.beginPath();
+      g.arc(x, y, 7.5, 0, Math.PI * 2);
+      g.stroke();
+      g.fillStyle = p.perigo;
+      circle(g, x, y, 5);
     } else if (e instanceof RegularDoor) {
       // A porta comum já foi desenhada.
     }
   }
 
-  /** Provisório: círculo do tamanho da colisão + faixa. O boneco de palito vem depois. */
+  private drawDrone(e: Drone): void {
+    const g = this.ctx;
+    const p = this.palette;
+    const r = e.radius;
+    g.fillStyle = p.drone;
+    circle(g, e.x, e.y, r);
+    // Olho na direção em que patrulha.
+    const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][e.dir]!;
+    g.fillStyle = p.perigo;
+    circle(g, e.x + dx! * r * 0.45, e.y + dy! * r * 0.45, r * 0.38);
+  }
+
+  /** Avança o estado de animação pelos quadros simulados desde o último desenho. */
+  private animate(sim: Simulation): void {
+    const n = sim.ninja;
+    if (sim.frame < this.animFrame || this.animFrame < 0) {
+      this.runPhase = 0;
+      this.pieces = null;
+      this.facing = 1;
+      this.animFrame = sim.frame;
+    }
+    const dead = n.state === NinjaState.Morto || n.state === NinjaState.Morrendo;
+    for (; this.animFrame < sim.frame; this.animFrame++) {
+      if (n.state === NinjaState.Correndo) this.runPhase += 0.12 + Math.abs(n.vx) * 0.17;
+      if (this.pieces) {
+        for (const pc of this.pieces) {
+          pc.vy += 0.12;
+          pc.vx *= 0.97;
+          const cx = (pc.a[0] + pc.b[0]) / 2 + pc.vx;
+          const cy = (pc.a[1] + pc.b[1]) / 2 + pc.vy;
+          const hx = (pc.b[0] - pc.a[0]) / 2;
+          const hy = (pc.b[1] - pc.a[1]) / 2;
+          const c = Math.cos(pc.spin);
+          const s = Math.sin(pc.spin);
+          const rx = hx * c - hy * s;
+          const ry = hx * s + hy * c;
+          pc.a = [cx - rx, cy - ry];
+          pc.b = [cx + rx, cy + ry];
+        }
+      }
+    }
+    if (n.state === NinjaState.DeslizandoParede) this.facing = -n.wallNormal || this.facing;
+    else if (n.horInput) this.facing = n.horInput;
+    else if (Math.abs(n.vx) > 0.2) this.facing = Math.sign(n.vx);
+
+    if (dead && !this.pieces) {
+      this.deathAt = sim.frame;
+      // Desmonta o boneco: cada segmento sai com a velocidade do ninja e um giro próprio.
+      const pose = groundPose(poseFor(this.poseInput(sim)));
+      this.pieces = poseSegments(pose).map(([a, b], i) => {
+        const wa = this.toWorld(n.x, n.y, a);
+        const wb = this.toWorld(n.x, n.y, b);
+        const mx = (wa[0] + wb[0]) / 2 - n.x;
+        const my = (wa[1] + wb[1]) / 2 - n.y;
+        return {
+          a: wa, b: wb,
+          vx: n.vx * 0.6 + mx * 0.18 + Math.sin(i * 7.3) * 0.6,
+          vy: n.vy * 0.6 + my * 0.18 - 1.2,
+          spin: Math.sin(i * 3.1) * 0.25,
+        };
+      });
+    }
+  }
+
+  private poseInput(sim: Simulation) {
+    const n = sim.ninja;
+    return {
+      state: n.state, vx: n.vx * this.facing, vy: n.vy, phase: this.runPhase, frame: sim.frame,
+      floorNormX: n.airborne ? 0 : n.floorNormX * this.facing,
+    };
+  }
+
+  private toWorld(x: number, y: number, [px, py]: Point): Point {
+    return [x + px * this.facing, y + py];
+  }
+
+  /** Ninja de palito com faixa na cabeça; na morte, os pedaços se espalham. */
   private drawNinja(sim: Simulation): void {
+    this.animate(sim);
     const g = this.ctx;
     const n = sim.ninja;
     const p = this.palette;
-    const dead = n.state === NinjaState.Morto || n.state === NinjaState.Morrendo;
-    g.fillStyle = dead ? p.perigo : p.ninja;
-    circle(g, n.x, n.y, 10);
-    if (dead) return;
-    // A faixa aponta para trás do movimento.
-    const facing = n.state === NinjaState.DeslizandoParede ? -n.wallNormal : n.vx < -0.01 ? -1 : 1;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+
+    if (this.pieces) {
+      const age = sim.frame - this.deathAt;
+      g.globalAlpha = Math.max(0.25, 1 - age / 40);
+      g.strokeStyle = p.perigo;
+      g.lineWidth = 2;
+      g.beginPath();
+      for (const pc of this.pieces) {
+        g.moveTo(pc.a[0], pc.a[1]);
+        g.lineTo(pc.b[0], pc.b[1]);
+      }
+      g.stroke();
+      g.globalAlpha = 1;
+      return;
+    }
+
+    let pose = poseFor(this.poseInput(sim));
+    if (!n.airborne) pose = groundPose(pose);
+    const w = (pt: Point) => this.toWorld(n.x, n.y, pt);
+
+    // Faixa: duas pontas que ficam para trás do movimento e ondulam.
+    const head = w(pose.head);
+    const knot: Point = [head[0] - this.facing * 2.6, head[1] - 0.6];
     g.strokeStyle = p.faixa;
+    g.lineWidth = 1.5;
+    g.beginPath();
+    for (const k of [0, 1]) {
+      const wave = Math.sin(sim.frame * 0.3 + k * 1.7) * 1.4;
+      const tx = knot[0] - this.facing * (6 + k * 2) - n.vx * 1.6;
+      const ty = knot[1] + 1.5 + k * 1.5 - n.vy * 1.6 + wave;
+      g.moveTo(knot[0], knot[1]);
+      g.quadraticCurveTo((knot[0] + tx) / 2, (knot[1] + ty) / 2 - wave, tx, ty);
+    }
+    g.stroke();
+
+    g.strokeStyle = p.ninja;
     g.lineWidth = 2;
     g.beginPath();
-    g.moveTo(n.x - facing * 4, n.y - 5);
-    g.lineTo(n.x - facing * 14 - n.vx * 2, n.y - 7 - n.vy * 2);
+    for (const [a, b] of poseSegments(pose)) {
+      const wa = w(a);
+      const wb = w(b);
+      g.moveTo(wa[0], wa[1]);
+      g.lineTo(wb[0], wb[1]);
+    }
     g.stroke();
+    g.fillStyle = p.ninja;
+    circle(g, head[0], head[1], 3.3);
   }
 
   private drawHud(sim: Simulation): void {
