@@ -30,14 +30,48 @@ HOR = {0: 0, 1: 0, 2: 1, 3: 1, 4: -1, 5: -1, 6: -1, 7: -1}
 JUMP = {0: 0, 1: 1, 2: 0, 3: 1, 4: 0, 5: 1, 6: 0, 7: 1}
 
 
+TIPOS = {
+    "mina": 1, "ouro": 2, "saida": 3, "porta": 5, "porta_trancada": 6, "alcapao": 8,
+    "launch_pad": 10, "plataforma": 11, "bounce_block": 17, "toggle_mina": 21, "boost_pad": 24,
+}
+INTERRUPTOR = {"porta_trancada": 7, "alcapao": 9}
+
+
+def registros_de_entidades(entidades):
+    """Registros de 5 bytes (tipo, x, y, orientação, modo) na ordem canônica:
+    a do JSON, com todas as saídas agrupadas na posição da primeira e seus
+    interruptores logo depois. Mesma regra de canonicalOrder() no jogo."""
+    saidas = [e for e in entidades if e["t"] == "saida"]
+    regs = []
+    saidas_postas = False
+    for e in entidades:
+        t = e["t"]
+        if t == "ninja" or t not in TIPOS:
+            continue
+        if t == "saida":
+            if not saidas_postas:
+                regs += [[3, s["x"], s["y"], 0, 0] for s in saidas]
+                regs += [[4, s["interruptor"]["x"], s["interruptor"]["y"], 0, 0] for s in saidas]
+                saidas_postas = True
+            continue
+        regs.append([TIPOS[t], e["x"], e["y"], e.get("orient", 0), 0])
+        if t in INTERRUPTOR:
+            regs.append([INTERRUPTOR[t], e["interruptor"]["x"], e["interruptor"]["y"], 0, 0])
+    return regs, len(saidas)
+
+
 def map_data(fase, spawn):
-    """Monta o formato binário que o nclone lê: tiles em 184..1149, ninja em 1230."""
-    dados = [0] * 1235
+    """Monta o formato binário que o nclone lê: tiles em 184..1149, número de
+    saídas em 1156, ninja em 1230 e as demais entidades em seguida."""
+    dados = [0] * 1230
     for linha, texto in enumerate(fase["tiles"]):
         for coluna, ch in enumerate(texto):
             dados[184 + coluna + linha * 42] = int(ch, 36)
-    dados[1230] = 0
-    dados[1231], dados[1232] = spawn
+    regs, n_saidas = registros_de_entidades(fase.get("entidades", []))
+    dados[1156] = n_saidas
+    dados += [0, spawn[0], spawn[1], 0, 0]
+    for r in regs:
+        dados += r
     return dados
 
 
@@ -67,7 +101,8 @@ def rodar(c):
         quadros.append([n.xpos, n.ypos, n.xspeed, n.yspeed, n.state])
         if n.state == 6:
             break
-    return {"nome": c["nome"], "fase": c["fase"], "spawn": c["spawn"], "inputs": inputs[: len(quadros)], "quadros": quadros}
+    eventos = [tuple(__import__("struct").unpack("<HBHB", e))[1:4:2] for e in sim.collisionlog]
+    return {"nome": c["nome"], "fase": c["fase"], "spawn": c["spawn"], "inputs": inputs[: len(quadros)], "quadros": quadros}, eventos
 
 
 def main():
@@ -75,11 +110,12 @@ def main():
         cenarios = json.load(f)["cenarios"]
     os.makedirs(SAIDA, exist_ok=True)
     for c in cenarios:
-        traco = rodar(c)
+        traco, eventos = rodar(c)
         with open(os.path.join(SAIDA, c["nome"] + ".json"), "w", encoding="utf-8") as f:
             json.dump(traco, f, separators=(",", ":"))
         ultimo = traco["quadros"][-1]
-        print(f'{c["nome"]}: {len(traco["quadros"])} quadros, estado final {ultimo[4]}')
+        tipos = sorted({t for t, _ in eventos})
+        print(f'{c["nome"]}: {len(traco["quadros"])} quadros, estado final {ultimo[4]}, objetos tocados {tipos}')
 
 
 if __name__ == "__main__":

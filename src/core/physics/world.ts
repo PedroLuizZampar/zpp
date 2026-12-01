@@ -104,6 +104,11 @@ export class TileWorld {
     }
   }
 
+  /** Segmento extra (porta), sempre depois dos segmentos de tile da célula. */
+  addSegment(cx: number, cy: number, segment: Segment): void {
+    this.cell(cx, cy).push(segment);
+  }
+
   private cellIndex(cx: number, cy: number): number {
     return cx * WORLD_ROWS + cy;
   }

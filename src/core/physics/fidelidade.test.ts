@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import laboratorio from '../../../levels/laboratorio.json';
 import mostruario from '../../../levels/mostruario.json';
+import objetos from '../../../levels/objetos.json';
 import { packInput } from '../input';
 import { parseLevel, type LevelData } from '../level';
 import { Simulation } from '../sim';
@@ -21,6 +22,7 @@ interface Traco {
 const FASES: Record<string, LevelData> = {
   laboratorio: laboratorio as LevelData,
   mostruario: mostruario as LevelData,
+  objetos: objetos as LevelData,
 };
 
 const TOLERANCIA = 0;
@@ -41,7 +43,10 @@ describe('fidelidade da física (traços de referência)', () => {
     it(traco.nome, () => {
       const fase = FASES[traco.fase];
       if (!fase) throw new Error(`fase desconhecida no traço ${arquivo}: ${traco.fase}`);
-      const sim = new Simulation(parseLevel(fase), { x: traco.spawn[0], y: traco.spawn[1] });
+      const sim = new Simulation(parseLevel(fase), {
+        spawn: { x: traco.spawn[0], y: traco.spawn[1] },
+        timeLeft: Infinity,
+      });
       traco.quadros.forEach(([x, y, vx, vy, estado], i) => {
         sim.step(converter(traco.inputs[i]!));
         const n = sim.ninja;

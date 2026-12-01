@@ -6,17 +6,19 @@ import { GRAFITE } from './render/palette';
 import { Renderer } from './render/renderer';
 import laboratorio from '../levels/laboratorio.json';
 import mostruario from '../levels/mostruario.json';
+import objetos from '../levels/objetos.json';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#tela');
 if (!canvas) throw new Error('canvas #tela não encontrado');
 
-// ?fase=laboratorio abre a fase de testes de física.
+// ?fase=laboratorio ou ?fase=mostruario abrem as outras fases de teste.
 const FASES: Record<string, LevelData> = {
+  objetos: objetos as LevelData,
   mostruario: mostruario as LevelData,
   laboratorio: laboratorio as LevelData,
 };
-const nomeFase = new URLSearchParams(location.search).get('fase') ?? 'mostruario';
-const level = parseLevel(FASES[nomeFase] ?? FASES.mostruario!);
+const nomeFase = new URLSearchParams(location.search).get('fase') ?? 'objetos';
+const level = parseLevel(FASES[nomeFase] ?? FASES.objetos!);
 let sim = new Simulation(level);
 let deadFrames = 0;
 const renderer = new Renderer(canvas, GRAFITE);
@@ -43,9 +45,9 @@ function frame(now: number): void {
     const steps = loop.advance(now - last);
     for (let i = 0; i < steps; i++) {
       sim.step(keyboard.sample());
-      // Reinício rápido: meio segundo depois de morrer, volta ao começo.
+      // Reinício rápido: meio segundo depois de morrer (2 s depois de vencer).
       if (sim.ninja.alive) deadFrames = 0;
-      else if (++deadFrames > 30) {
+      else if (++deadFrames > (sim.won ? 120 : 30)) {
         sim = new Simulation(level);
         deadFrames = 0;
       }
